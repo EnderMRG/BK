@@ -1,0 +1,278 @@
+// Football Analytics Platform — Prisma Schema
+// Phase 2: Complete database design
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------------------------------------------
+// Core Entities
+// -----------------------------------------------------------------------------
+
+model Competition {
+  id            Int      @id // Use API-Football or football-data.org IDs if possible, else autoincrement
+  name          String
+  code          String?  @unique // e.g., 'PL'
+  country       String
+  countryCode   String?
+  logo          String?
+  type          String? // 'League', 'Cup'
+  currentSeason String? // e.g., '2023-2024'
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  teams       Team[]
+  matches     Match[]
+  standings   Standing[]
+  teamStats   TeamStatistic[]
+  playerStats PlayerStatistic[]
+
+  @@index([country])
+}
+
+model Venue {
+  id       Int     @id
+  name     String
+  city     String?
+  capacity Int?
+  surface  String?
+  image    String?
+
+  teams   Team[]
+  matches Match[]
+}
+
+model Team {
+  id        Int     @id // Unified ID
+  name      String
+  shortName String?
+  tla       String? // e.g., 'MCI'
+  crest     String?
+  logo      String?
+  founded   Int?
+  country   String?
+  venueId   Int?
+
+  competitionId Int?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  venue       Venue?       @relation(fields: [venueId], references: [id])
+  competition Competition? @relation(fields: [competitionId], references: [id])
+
+  players Player[]
+
+  homeMatches Match[] @relation("HomeTeamMatches")
+  awayMatches Match[] @relation("AwayTeamMatches")
+
+  matchEvents MatchEvent[]
+  matchStats  MatchStatistic[]
+  standings   Standing[]
+  teamStats   TeamStatistic[]
+  playerStats PlayerStatistic[]
+
+  @@index([competitionId])
+}
+
+model Player {
+  id          Int       @id
+  name        String
+  firstName   String?
+  lastName    String?
+  position    String?
+  nationality String?
+  dateOfBirth DateTime?
+  age         Int?
+  height      String?
+  weight      String?
+  photo       String?
+  shirtNumber Int?
+
+  teamId Int?
+  team   Team? @relation(fields: [teamId], references: [id])
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  matchEvents MatchEvent[]
+  statistics  PlayerStatistic[]
+
+  @@index([teamId])
+  @@index([name])
+}
+
+// -----------------------------------------------------------------------------
+// Matches & Events
+// -----------------------------------------------------------------------------
+
+model Match {
+  id            Int      @id
+  competitionId Int
+  season        String?
+  matchday      Int?
+  utcDate       DateTime
+  status        String // 'SCHEDULED', 'IN_PLAY', 'FINISHED', etc.
+  stage         String?
+  group         String?
+
+  homeTeamId Int
+  awayTeamId Int
+
+  venueId Int?
+  referee String?
+
+  // Scores (JSON allows flexibility for fulltime, halftime, extratime, penalty)
+  score Json?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id])
+  homeTeam    Team        @relation("HomeTeamMatches", fields: [homeTeamId], references: [id])
+  awayTeam    Team        @relation("AwayTeamMatches", fields: [awayTeamId], references: [id])
+  venue       Venue?      @relation(fields: [venueId], references: [id])
+
+  events     MatchEvent[]
+  statistics MatchStatistic[]
+
+  @@index([competitionId, utcDate])
+  @@index([homeTeamId])
+  @@index([awayTeamId])
+  @@index([status])
+}
+
+model MatchEvent {
+  id       String @id @default(cuid())
+  matchId  Int
+  teamId   Int
+  playerId Int?
+  assistId Int? // If applicable
+
+  timeElapsed Int
+  timeExtra   Int?
+
+  type     String // 'Goal', 'Card', 'Substitution', 'Var'
+  detail   String // 'Yellow Card', 'Normal Goal', etc.
+  comments String?
+
+  match  Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  team   Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  player Player? @relation(fields: [playerId], references: [id], onDelete: SetNull)
+
+  @@index([matchId])
+  @@index([teamId])
+}
+
+model MatchStatistic {
+  id      String @id @default(cuid())
+  matchId Int
+  teamId  Int
+
+  // Storing statistics as JSON provides flexibility for varied API responses
+  // e.g. { "Shots on Goal": 5, "Ball Possession": "55%" }
+  stats Json
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, teamId])
+}
+
+// -----------------------------------------------------------------------------
+// Analytics & Standings
+// -----------------------------------------------------------------------------
+
+model Standing {
+  id            String @id @default(cuid())
+  competitionId Int
+  teamId        Int
+  season        String
+  matchday      Int?
+
+  position       Int
+  playedGames    Int
+  won            Int
+  draw           Int
+  lost           Int
+  points         Int
+  goalsFor       Int
+  goalsAgainst   Int
+  goalDifference Int
+  form           String?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id])
+  team        Team        @relation(fields: [teamId], references: [id])
+
+  @@unique([competitionId, teamId, season])
+  @@index([competitionId, season])
+}
+
+model TeamStatistic {
+  id            String @id @default(cuid())
+  teamId        Int
+  competitionId Int
+  season        String
+
+  matchesPlayed  Int?
+  wins           Int?
+  draws          Int?
+  losses         Int?
+  goalsFor       Int?
+  goalsAgainst   Int?
+  goalDifference Int?
+  cleanSheets    Int?
+
+  homeWins      Int?
+  awayWins      Int?
+  possessionAvg Float?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  team        Team        @relation(fields: [teamId], references: [id])
+  competition Competition @relation(fields: [competitionId], references: [id])
+
+  @@unique([teamId, competitionId, season])
+}
+
+model PlayerStatistic {
+  id            String @id @default(cuid())
+  playerId      Int
+  teamId        Int
+  competitionId Int
+  season        String
+
+  appearances   Int?
+  lineups       Int?
+  minutes       Int?
+  goals         Int?
+  assists       Int?
+  yellowCards   Int?
+  redCards      Int?
+  shots         Int?
+  shotsOnTarget Int?
+  passAccuracy  Float?
+  tackles       Int?
+  dribbles      Int?
+  duelsWon      Int?
+  rating        Float?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  player      Player      @relation(fields: [playerId], references: [id])
+  team        Team        @relation(fields: [teamId], references: [id])
+  competition Competition @relation(fields: [competitionId], references: [id])
+
+  @@unique([playerId, teamId, competitionId, season])
+  @@index([playerId, season])
+}

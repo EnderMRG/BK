@@ -1,0 +1,86 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  --color-pitch-green: #00FF41;
+  --color-asphalt: #1A1A1A;
+  --color-card-dark: #111111;
+  --color-stadium-white: #FFFFFF;
+  --color-chalk: #E0E0E0;
+  --color-data-blue: #007AFF;
+  --color-surface: #F9F9F9;
+
+  --font-headline: 'Bebas Neue', sans-serif;
+  --font-body: 'Hanken Grotesk', sans-serif;
+  --font-data: 'JetBrains Mono', monospace;
+
+  --animate-live-pulse: livePulse 1.5s ease-in-out infinite;
+  --animate-slide-in-left: slideInLeft 0.3s ease-out;
+  --animate-fade-in: fadeIn 0.4s ease-out;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes slideInLeft {
+  0% { transform: translateX(-20px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Hanken Grotesk', sans-serif;
+  background-color: #F9F9F9;
+  color: #1A1A1A;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== TABLE STYLES ===== */
+.data-table th {
+  background-color: #1A1A1A;
+  color: #FFFFFF;
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
+
+.data-table td {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8125rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid #E0E0E0;
+}
+
+.data-table tr:hover td {
+  background-color: rgba(0, 255, 65, 0.04);
+}
+
+/* ===== CARD HOVER ===== */
+.card-hover {
+  transition: border-color 0.2s ease, transform 0.2s ease;
+  border: 1px solid #E0E0E0;
+}
+
+.card-hover:hover {
+  border-color: #00FF41;
+  transform: translateY(-2px);
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: #F9F9F9; }
+::-webkit-scrollbar-thumb { background: #E0E0E0; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #1A1A1A; }
